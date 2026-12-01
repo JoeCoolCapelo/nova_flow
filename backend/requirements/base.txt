@@ -1,0 +1,30 @@
+# Socle Web & API (Django 5.2 LTS)
+Django>=5.2,<5.3
+djangorestframework==3.18.3
+djangorestframework-simplejwt==5.5.1
+drf-spectacular>=0.28,<0.31
+django-cors-headers>=4.6,<5.0
+django-filter>=25.1,<26.0
+
+# Base de données & Cache
+psycopg[binary,pool]==3.3.9
+redis>=5.2,<7.0
+django-redis>=5.4,<6.0
+
+# Tâches asynchrones
+celery>=5.4,<6.0
+
+# Sécurité, Authentification & Fichiers
+argon2-cffi==25.1.0
+cryptography>=44.0,<47.0
+pyotp==2.12.1
+qrcode>=8.0,<9.0
+jsonschema>=4.23,<5.0
+python-magic>=0.4.27,<0.5
+Pillow>=11.0,<13.0
+clamd>=1.0.2,<2.0
+boto3>=1.36,<2.0
+
+# Exports
+openpyxl>=3.1.5,<4.0
+weasyprint>=63.0,<69.0
