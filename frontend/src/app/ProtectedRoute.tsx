@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from "react-router";z
+import { Navigate, Outlet } from "react-router";
 import { getHomePathForRole, useAuth } from "@/features/auth/AuthContext";
 import type { RoleCode } from "@/features/auth/types";
 import { AppShell } from "@/shared/components/AppShell";
