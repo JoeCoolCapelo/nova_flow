@@ -8,7 +8,7 @@ from apps.checklists.models import ChecklistItem, ChecklistType
 from apps.departments.models import Department
 from apps.identity.models import Role, RoleCode, User
 from apps.interns.services import create_intern_profile
-from apps.requests.models import Comment, PaymentStatus, Request, RequestPriority, RequestStatus, RequestType
+from apps.requests.models import Comment, RequestPriority, RequestStatus, RequestType
 from apps.services.models import ServiceTeam
 from apps.workflow.models import RequestStatusHistory
 
@@ -336,7 +336,13 @@ def test_workflow_isolation_rg12_rg13_rg14_rg20_and_admin_override(env_data) -> 
     client.force_authenticate(user=admin)
     assert client.post(f"/api/v1/requests/{req_id}/take-charge/").status_code == 403
 
-    # Mais l'Admin peut intervenir par dérogation motivée, tracée en audit
+    # Mais l'Admin peut intervenir par dérogation motivée (reprise puis approbation), tracée en audit
+    override_take = client.post(
+        f"/api/v1/requests/{req_id}/override/",
+        {"to_status": RequestStatus.IN_PROGRESS, "reason": "OM en congé maladie"},
+        format="json",
+    )
+    assert override_take.status_code == 200
     override = client.post(
         f"/api/v1/requests/{req_id}/override/",
         {"to_status": RequestStatus.APPROVED, "reason": "OM en congé maladie"},

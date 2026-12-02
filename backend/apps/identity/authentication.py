@@ -23,6 +23,9 @@ def _enforce_csrf(request: Request) -> None:
 class CookieJWTAuthentication(BaseAuthentication):
     """Authentifie l'utilisateur via le cookie HttpOnly novatec_access + session active."""
 
+    def authenticate_header(self, request: Request) -> str:
+        return 'Cookie realm="api"'
+
     def authenticate(self, request: Request) -> tuple[User, AccessToken] | None:
         raw_token = request.COOKIES.get(settings.AUTH_COOKIE_ACCESS)
         if not raw_token:

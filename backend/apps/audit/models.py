@@ -30,6 +30,9 @@ class AuditLog(models.Model):
             models.Index(fields=["entity_type", "entity_id"], name="audit_entity_idx"),
         ]
 
+    def __str__(self) -> str:
+        return f"{self.created_at.isoformat()} | {self.action} | {self.entity_type}"
+
     def save(self, *args, **kwargs) -> None:
         if not self._state.adding:
             raise PermissionError("Les entrées du journal d'audit sont immuables.")
@@ -37,6 +40,3 @@ class AuditLog(models.Model):
 
     def delete(self, *args, **kwargs) -> tuple[int, dict[str, int]]:
         raise PermissionError("La suppression d'entrées du journal d'audit est interdite.")
-
-    def __str__(self) -> str:
-        return f"{self.created_at.isoformat()} | {self.action} | {self.entity_type}"

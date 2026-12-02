@@ -76,9 +76,9 @@ class InternProfile(models.Model):
             ),
         ]
 
+    def __str__(self) -> str:
+        return f"{self.user.full_name} ({self.get_status_display()})"
+
     @property
     def effective_end_date(self):
         return self.actual_end_date or self.planned_end_date
-
-    def __str__(self) -> str:
-        return f"{self.user.full_name} ({self.get_status_display()})"

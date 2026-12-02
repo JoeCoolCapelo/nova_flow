@@ -48,6 +48,9 @@ class Notification(models.Model):
             models.Index(fields=["recipient", "is_read", "-created_at"], name="notif_recip_read_idx"),
         ]
 
+    def __str__(self) -> str:
+        return f"{self.event_type} -> {self.recipient_id}"
+
 
 class ReminderRule(models.Model):
     """Règles de relance et d'escalade configurables (§7.6 / RG-41)."""
@@ -65,6 +68,9 @@ class ReminderRule(models.Model):
     class Meta:
         db_table = "reminder_rules"
         ordering = ["event_code"]
+
+    def __str__(self) -> str:
+        return self.event_code
 
 
 class ReminderLog(models.Model):
@@ -85,3 +91,6 @@ class ReminderLog(models.Model):
     class Meta:
         db_table = "reminder_logs"
         unique_together = [("event_code", "entity_id", "step_number")]
+
+    def __str__(self) -> str:
+        return f"{self.event_code} #{self.step_number} ({self.entity_id})"

@@ -4,7 +4,6 @@ import pytest
 from django.db import connection
 from rest_framework.test import APIClient
 
-from apps.audit.models import AuditLog
 from apps.audit.services import record_audit_event, verify_audit_chain
 from apps.identity.models import Role, RoleCode, User
 

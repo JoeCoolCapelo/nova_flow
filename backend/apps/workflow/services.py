@@ -10,7 +10,7 @@ from apps.configuration.business_days import add_business_days
 from apps.configuration.services import get_holiday_dates
 from apps.identity.models import RoleCode, User
 from apps.identity.services import BusinessRuleError
-from apps.requests.models import Comment, Request, RequestPriority, RequestStatus
+from apps.requests.models import Comment, Request, RequestStatus
 from apps.requests.services import MAX_SUBMISSIONS_PER_DAY
 from apps.requests.validators import validate_and_enrich_request_data
 from apps.services.models import ServiceTeam
@@ -62,12 +62,14 @@ def submit_request(*, actor: User, req: Request, ip_address: str | None = None) 
     scope = _scope_for_request(req)
     with transaction.atomic():
         locked = (
-            Request.objects.select_for_update()
+            Request.objects.select_for_update(of=("self",))
             .select_related("request_type", "intern_profile", "requester__role")
             .get(id=req.id)
         )
         if locked.status not in {RequestStatus.DRAFT, RequestStatus.INFO_REQUESTED}:
-            raise BusinessRuleError({"detail": "Seule une demande en brouillon ou information demandée peut être soumise."})
+            raise BusinessRuleError(
+                {"detail": "Seule une demande en brouillon ou information demandée peut être soumise."}
+            )
 
         transition = WorkflowTransition.objects.filter(
             scope=scope,
@@ -197,6 +199,13 @@ def _apply_transition(
     if from_status in {RequestStatus.CLOSED, RequestStatus.CANCELLED}:
         raise BusinessRuleError({"detail": "Une demande clôturée ou annulée est définitivement figée."})
 
+    is_requester_transition = (from_status, to_status) in REQUESTER_ALLOWED_TRANSITIONS and not is_admin_override
+    if not is_requester_transition and not is_admin_override:
+        if locked.requester_id == actor.id:
+            raise exceptions.PermissionDenied("Personne ne peut traiter sa propre demande (RG-13).")
+        if actor.role.code != _nominal_handler_role(locked):
+            raise exceptions.PermissionDenied("Rôle non autorisé pour cette transition.")
+
     # Vérifie que la transition existe dans la table déclarative
     matching_transitions = WorkflowTransition.objects.filter(
         scope=scope,
@@ -208,8 +217,6 @@ def _apply_transition(
         raise BusinessRuleError(
             {"detail": f"Transition non autorisée de {from_status} vers {to_status}."}
         )
-
-    is_requester_transition = (from_status, to_status) in REQUESTER_ALLOWED_TRANSITIONS and not is_admin_override
 
     if is_requester_transition and locked.requester_id == actor.id:
         rule = matching_transitions.first()
@@ -254,7 +261,9 @@ def _apply_transition(
     clean_reason = reason.strip()
 
     if rule.requires_comment and not clean_comment:
-        raise BusinessRuleError({"comment": "Un commentaire visible du demandeur est obligatoire pour cette transition."})
+        raise BusinessRuleError(
+            {"comment": "Un commentaire visible du demandeur est obligatoire pour cette transition."}
+        )
     if rule.requires_reason and not clean_reason:
         raise BusinessRuleError({"reason": "Un motif obligatoire est requis pour cette transition (RG-15)."})
 
@@ -327,7 +336,7 @@ def execute_transition(
 ) -> Request:
     with transaction.atomic():
         locked = (
-            Request.objects.select_for_update()
+            Request.objects.select_for_update(of=("self",))
             .select_related("request_type", "requester__role")
             .get(id=req.id)
         )
@@ -353,7 +362,7 @@ def admin_override_transition(
 ) -> Request:
     with transaction.atomic():
         locked = (
-            Request.objects.select_for_update()
+            Request.objects.select_for_update(of=("self",))
             .select_related("request_type", "requester__role")
             .get(id=req.id)
         )
@@ -392,7 +401,7 @@ def transmit_incident(
 
     with transaction.atomic():
         locked = (
-            Request.objects.select_for_update()
+            Request.objects.select_for_update(of=("self",))
             .select_related("request_type", "requester__role")
             .get(id=req.id)
         )

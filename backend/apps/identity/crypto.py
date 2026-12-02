@@ -13,10 +13,7 @@ def _get_fernet() -> Fernet:
         return Fernet(key_bytes)
 
     if not settings.DEBUG and not getattr(settings, "TESTING", False):
-        # En prod, exiger une clé dédiée explicite si DEBUG=False
-        env_key = getattr(settings, "MFA_ENCRYPTION_KEY", "")
-        if not env_key and settings.SECRET_KEY != "test-secret-key-only-for-automated-pytest-suite-do-not-deploy":
-            raise ImproperlyConfigured("MFA_ENCRYPTION_KEY doit être configuré en production.")
+        raise ImproperlyConfigured("MFA_ENCRYPTION_KEY doit être configuré en production.")
 
     derived = base64.urlsafe_b64encode(hashlib.sha256(settings.SECRET_KEY.encode("utf-8")).digest())
     return Fernet(derived)

@@ -50,7 +50,8 @@ def strip_image_metadata(raw_bytes: bytes, mime_type: str) -> bytes:
                 rgb = transposed.convert("RGB")
                 rgb.save(out, format="JPEG", quality=90, optimize=True)
             else:
-                rgba_or_rgb = transposed.convert("RGBA") if transposed.mode in {"RGBA", "LA", "P"} else transposed.convert("RGB")
+                mode = "RGBA" if transposed.mode in {"RGBA", "LA", "P"} else "RGB"
+                rgba_or_rgb = transposed.convert(mode)
                 rgba_or_rgb.save(out, format="PNG", optimize=True)
             return out.getvalue()
     except (UnidentifiedImageError, OSError) as exc:

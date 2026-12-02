@@ -1,6 +1,6 @@
 from rest_framework import exceptions, generics, status
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.request import Request
+from rest_framework.request import Request as DRFRequest
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -127,7 +127,7 @@ class RequestListCreateView(generics.ListCreateAPIView):
             search=p.get("search"),
         )
 
-    def create(self, request: Request, *args, **kwargs) -> Response:
+    def create(self, request: DRFRequest, *args, **kwargs) -> Response:
         serializer = RequestCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         req = create_request(
@@ -141,11 +141,11 @@ class RequestListCreateView(generics.ListCreateAPIView):
 class RequestDetailView(APIView):
     permission_classes = [IsAuthenticated, IsPasswordChangeCompleted, IsActiveNonReadOnlyUser]
 
-    def get(self, request: Request, id) -> Response:
+    def get(self, request: DRFRequest, id) -> Response:
         req = _get_accessible_request_or_403(request.user, id)
         return Response(RequestSerializer(req).data, status=status.HTTP_200_OK)
 
-    def patch(self, request: Request, id) -> Response:
+    def patch(self, request: DRFRequest, id) -> Response:
         req = _get_accessible_request_or_403(request.user, id)
         serializer = RequestUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -169,7 +169,7 @@ class RequestDetailView(APIView):
             )
         return Response(RequestSerializer(updated).data, status=status.HTTP_200_OK)
 
-    def delete(self, request: Request, id) -> Response:
+    def delete(self, request: DRFRequest, id) -> Response:
         req = _get_accessible_request_or_403(request.user, id)
         delete_draft_request(actor=request.user, req=req, ip_address=get_client_ip(request))
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -178,7 +178,7 @@ class RequestDetailView(APIView):
 class RequestDuplicateCheckView(APIView):
     permission_classes = [IsAuthenticated, IsPasswordChangeCompleted]
 
-    def post(self, request: Request) -> Response:
+    def post(self, request: DRFRequest) -> Response:
         serializer = DuplicateCheckSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         duplicates = find_potential_duplicates(
@@ -193,12 +193,12 @@ class RequestDuplicateCheckView(APIView):
 class RequestCommentListCreateView(APIView):
     permission_classes = [IsAuthenticated, IsPasswordChangeCompleted, IsActiveNonReadOnlyUser]
 
-    def get(self, request: Request, id) -> Response:
+    def get(self, request: DRFRequest, id) -> Response:
         req = _get_accessible_request_or_403(request.user, id)
         comments = get_visible_comments_for_user(req=req, user=request.user)
         return Response(CommentSerializer(comments, many=True).data, status=status.HTTP_200_OK)
 
-    def post(self, request: Request, id) -> Response:
+    def post(self, request: DRFRequest, id) -> Response:
         req = _get_accessible_request_or_403(request.user, id)
         serializer = CommentCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -215,7 +215,7 @@ class RequestCommentListCreateView(APIView):
 class RequestPaymentUpdateView(APIView):
     permission_classes = [IsAuthenticated, IsPasswordChangeCompleted, IsOfficeManagerOrAdmin]
 
-    def patch(self, request: Request, id) -> Response:
+    def patch(self, request: DRFRequest, id) -> Response:
         req = _get_accessible_request_or_403(request.user, id)
         serializer = PaymentStatusUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -232,7 +232,7 @@ class RequestPaymentUpdateView(APIView):
 class RequestAssetReturnView(APIView):
     permission_classes = [IsAuthenticated, IsPasswordChangeCompleted, IsOfficeManagerOrAdmin]
 
-    def patch(self, request: Request, id) -> Response:
+    def patch(self, request: DRFRequest, id) -> Response:
         req = _get_accessible_request_or_403(request.user, id)
         updated = mark_asset_returned(
             actor=request.user,

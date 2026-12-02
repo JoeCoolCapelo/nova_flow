@@ -188,12 +188,12 @@ def get_kpi_report_data(
     )
 
     # Délai moyen de décision (en heures)
-    decided = qs.filter(submitted_at__isnull=False, decision_at__isnull=False).only(
+    decided = qs.filter(submitted_at__isnull=False, decision_at__isnull=False).values_list(
         "submitted_at", "decision_at"
     )
     decision_hours = [
-        max(0.0, (r.decision_at - r.submitted_at).total_seconds() / 3600.0)
-        for r in decided
+        max(0.0, (dec_at - sub_at).total_seconds() / 3600.0)
+        for sub_at, dec_at in decided
     ]
     avg_decision_hours = round(sum(decision_hours) / len(decision_hours), 2) if decision_hours else 0.0
 
@@ -203,15 +203,15 @@ def get_kpi_report_data(
     location_category_counts: Counter[tuple[str, str]] = Counter()
     resolution_hours: list[float] = []
 
-    for inc in incidents_qs.only("data", "location", "submitted_at", "resolved_at"):
-        cat = str(inc.data.get("category", "autre"))
-        loc = inc.location.strip() or str(inc.data.get("location", "")).strip()
+    for inc in incidents_qs.values("data", "location", "submitted_at", "resolved_at"):
+        cat = str(inc["data"].get("category", "autre"))
+        loc = inc["location"].strip() or str(inc["data"].get("location", "")).strip()
         category_counts[cat] += 1
         if loc:
             location_category_counts[(loc, cat)] += 1
-        if inc.submitted_at and inc.resolved_at:
+        if inc["submitted_at"] and inc["resolved_at"]:
             resolution_hours.append(
-                max(0.0, (inc.resolved_at - inc.submitted_at).total_seconds() / 3600.0)
+                max(0.0, (inc["resolved_at"] - inc["submitted_at"]).total_seconds() / 3600.0)
             )
 
     recurring_incidents = [

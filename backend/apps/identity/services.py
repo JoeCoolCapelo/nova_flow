@@ -344,48 +344,54 @@ def rotate_refresh_token(
     if user is None or user.token_version != token_version:
         raise exceptions.AuthenticationFailed("Compte inactif ou jeton révoqué.")
 
+    replay_detected = False
     with transaction.atomic():
         session = UserSession.objects.select_for_update().filter(id=session_id, user=user).first()
         if session is None or session.revoked_at is not None:
             raise exceptions.AuthenticationFailed("Session révoquée.")
 
-        # Détection de rejeu d'un refresh token déjà roté -> révocation totale par sécurité
+        # Détection de rejeu d'un refresh token déjà roté -> révocation totale hors transaction rollback
         if session.refresh_jti != old_jti:
-            revoke_all_user_sessions(
-                user=user,
-                reason="AUTH_REFRESH_REPLAY_DETECTED",
-                ip_address=ip_address,
+            replay_detected = True
+        else:
+            now = timezone.now()
+            if session.expires_at <= now:
+                session.revoked_at = now
+                session.save(update_fields=["revoked_at"])
+                raise exceptions.AuthenticationFailed("Session expirée.")
+
+            inactivity_limit = timedelta(minutes=settings.AUTH_INACTIVITY_TIMEOUT_MINUTES)
+            if now - session.last_activity_at > inactivity_limit:
+                session.revoked_at = now
+                session.save(update_fields=["revoked_at"])
+                raise exceptions.AuthenticationFailed("Session expirée par inactivité.")
+
+            new_refresh = RefreshToken.for_user(user)
+            new_refresh["session_id"] = str(session.id)
+            new_refresh["token_version"] = user.token_version
+            new_refresh["role"] = user.role.code
+
+            new_access: AccessToken = new_refresh.access_token
+            new_access["session_id"] = str(session.id)
+            new_access["token_version"] = user.token_version
+            new_access["role"] = user.role.code
+
+            session.refresh_jti = str(new_refresh["jti"])
+            session.last_activity_at = now
+            session.expires_at = now + settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"]
+            session.ip_address = ip_address
+            session.user_agent = user_agent
+            session.save(
+                update_fields=["refresh_jti", "last_activity_at", "expires_at", "ip_address", "user_agent"]
             )
-            raise exceptions.AuthenticationFailed("Réutilisation suspecte de jeton détectée.")
 
-        now = timezone.now()
-        if session.expires_at <= now:
-            session.revoked_at = now
-            session.save(update_fields=["revoked_at"])
-            raise exceptions.AuthenticationFailed("Session expirée.")
-
-        inactivity_limit = timedelta(minutes=settings.AUTH_INACTIVITY_TIMEOUT_MINUTES)
-        if now - session.last_activity_at > inactivity_limit:
-            session.revoked_at = now
-            session.save(update_fields=["revoked_at"])
-            raise exceptions.AuthenticationFailed("Session expirée par inactivité.")
-
-        new_refresh = RefreshToken.for_user(user)
-        new_refresh["session_id"] = str(session.id)
-        new_refresh["token_version"] = user.token_version
-        new_refresh["role"] = user.role.code
-
-        new_access: AccessToken = new_refresh.access_token
-        new_access["session_id"] = str(session.id)
-        new_access["token_version"] = user.token_version
-        new_access["role"] = user.role.code
-
-        session.refresh_jti = str(new_refresh["jti"])
-        session.last_activity_at = now
-        session.expires_at = now + settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"]
-        session.ip_address = ip_address
-        session.user_agent = user_agent
-        session.save(update_fields=["refresh_jti", "last_activity_at", "expires_at", "ip_address", "user_agent"])
+    if replay_detected:
+        revoke_all_user_sessions(
+            user=user,
+            reason="AUTH_REFRESH_REPLAY_DETECTED",
+            ip_address=ip_address,
+        )
+        raise exceptions.AuthenticationFailed("Réutilisation suspecte de jeton détectée.")
 
     return TokenPair(access=str(new_access), refresh=str(new_refresh), session=session)
 

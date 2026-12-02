@@ -49,6 +49,9 @@ class RequestSequence(models.Model):
     class Meta:
         db_table = "request_sequences"
 
+    def __str__(self) -> str:
+        return f"{self.year}: {self.last_number}"
+
 
 class RequestType(models.Model):
     """Types de demandes configurables par l'Administrateur avec schéma JSONB strict."""
@@ -200,6 +203,9 @@ class Comment(models.Model):
     class Meta:
         db_table = "comments"
         ordering = ["created_at"]
+
+    def __str__(self) -> str:
+        return f"Comment {self.id} ({self.request_id})"
 
     def save(self, *args, **kwargs) -> None:
         if not self._state.adding:

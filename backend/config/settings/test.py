@@ -4,7 +4,7 @@ from .base import *  # noqa: F403
 
 DEBUG = False
 TESTING = True
-SECRET_KEY = "test-secret-key-only-for-automated-pytest-suite-do-not-deploy"
+SECRET_KEY = "test-secret-key-only-for-automated-pytest-suite-do-not-deploy"  # noqa: S105
 
 # Utilise PostgreSQL en CI/Docker si USE_POSTGRES_IN_TESTS=1, sinon SQLite in-memory pour tests unitaires rapides
 if os.environ.get("USE_POSTGRES_IN_TESTS") != "1":
@@ -31,3 +31,9 @@ AUTH_COOKIE_SECURE = False
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.MD5PasswordHasher",
 ]
+
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
+    "anon": "10000/minute",
+    "user": "10000/minute",
+    "login": "10000/minute",
+}

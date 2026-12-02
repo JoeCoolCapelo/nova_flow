@@ -1,4 +1,3 @@
-from datetime import date, timedelta
 from typing import Any
 
 from django.db import transaction
@@ -176,7 +175,11 @@ def update_request(
         )
 
     with transaction.atomic():
-        locked = Request.objects.select_for_update().select_related("request_type", "intern_profile").get(id=req.id)
+        locked = (
+            Request.objects.select_for_update(of=("self",))
+            .select_related("request_type", "intern_profile")
+            .get(id=req.id)
+        )
         old_snapshot = {
             "title": locked.title,
             "description": locked.description,

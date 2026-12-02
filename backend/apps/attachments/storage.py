@@ -1,5 +1,6 @@
 import boto3
 from botocore.client import Config
+from botocore.exceptions import ClientError
 from django.conf import settings
 
 
@@ -14,8 +15,19 @@ def _get_s3_client(*, endpoint_url: str | None = None):
     )
 
 
+def ensure_bucket_exists(client=None) -> None:
+    """Crée automatiquement le bucket privé s'il n'existe pas encore (dev/MinIO)."""
+    s3 = client or _get_s3_client()
+    bucket = settings.STORAGE_BUCKET_NAME
+    try:
+        s3.head_bucket(Bucket=bucket)
+    except ClientError:
+        s3.create_bucket(Bucket=bucket)
+
+
 def upload_object(*, storage_key: str, content: bytes, content_type: str) -> None:
     client = _get_s3_client()
+    ensure_bucket_exists(client)
     extra_args = {
         "Bucket": settings.STORAGE_BUCKET_NAME,
         "Key": storage_key,

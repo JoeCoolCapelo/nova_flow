@@ -56,7 +56,7 @@ def test_e2e_complete_9_critical_journeys() -> None:
         last_name="Admin2",
         force_password_change=False,
     )
-    om = User.objects.create_user(
+    User.objects.create_user(
         email="om@novatec.com",
         password="OmStrongPassword!2026",
         role=om_role,

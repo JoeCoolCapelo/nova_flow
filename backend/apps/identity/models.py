@@ -151,6 +151,9 @@ class UserSession(models.Model):
             models.Index(fields=["user", "revoked_at"], name="sessions_user_revoked_idx"),
         ]
 
+    def __str__(self) -> str:
+        return f"Session {self.id} ({self.user_id})"
+
     @property
     def is_revoked(self) -> bool:
         return self.revoked_at is not None
@@ -177,3 +180,6 @@ class OneTimeToken(models.Model):
         indexes = [
             models.Index(fields=["user", "purpose", "used_at"], name="ott_user_purpose_idx"),
         ]
+
+    def __str__(self) -> str:
+        return f"{self.purpose} ({self.user_id})"

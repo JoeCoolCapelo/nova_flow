@@ -1,6 +1,6 @@
 import logging
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -218,7 +218,10 @@ def process_sla_reminders(*, reference_now: datetime | None = None) -> dict[str,
                         step_number=1,
                         recipient=admin,
                         title=f"Escalade incident bloquant {req.reference_number}",
-                        body=f"L'incident bloquant {req.reference_number} ({req.title}) n'est toujours pas pris en charge.",
+                        body=(
+                            f"L'incident bloquant {req.reference_number} ({req.title}) "
+                            "n'est toujours pas pris en charge."
+                        ),
                         reference_now=now,
                     ):
                         escalations_sent += 1
@@ -231,7 +234,10 @@ def process_sla_reminders(*, reference_now: datetime | None = None) -> dict[str,
                         step_number=1,
                         recipient=om,
                         title=f"Relance urgente : incident bloquant {req.reference_number}",
-                        body=f"L'incident bloquant {req.reference_number} attend une prise en charge depuis plus de 2 heures.",
+                        body=(
+                            f"L'incident bloquant {req.reference_number} attend une prise en charge "
+                            "depuis plus de 2 heures."
+                        ),
                         reference_now=now,
                     ):
                         reminders_sent += 1
@@ -246,7 +252,10 @@ def process_sla_reminders(*, reference_now: datetime | None = None) -> dict[str,
                     step_number=1,
                     recipient=admin,
                     title=f"Escalade demande {req.reference_number}",
-                    body=f"La demande {req.reference_number} ({req.title}) est en attente de prise en charge depuis {biz_days} jours ouvrés.",
+                    body=(
+                        f"La demande {req.reference_number} ({req.title}) est en attente "
+                        f"de prise en charge depuis {biz_days} jours ouvrés."
+                    ),
                     reference_now=now,
                 ):
                     escalations_sent += 1
@@ -312,7 +321,10 @@ def process_sla_reminders(*, reference_now: datetime | None = None) -> dict[str,
                         step_number=1,
                         recipient=om,
                         title=f"Convention à renouveler : {profile.user.full_name}",
-                        body=f"La convention de {profile.user.full_name} expire le {profile.convention_end_date:%d/%m/%Y}.",
+                        body=(
+                            f"La convention de {profile.user.full_name} expire le "
+                            f"{profile.convention_end_date:%d/%m/%Y}."
+                        ),
                         reference_now=now,
                     ):
                         reminders_sent += 1

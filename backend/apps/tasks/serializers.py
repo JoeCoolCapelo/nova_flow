@@ -28,4 +28,12 @@ class TaskSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "owner_id", "owner_name", "status_label", "priority_label", "created_at", "updated_at"]
+        read_only_fields = [
+            "id",
+            "owner_id",
+            "owner_name",
+            "status_label",
+            "priority_label",
+            "created_at",
+            "updated_at",
+        ]

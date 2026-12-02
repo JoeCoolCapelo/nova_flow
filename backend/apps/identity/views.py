@@ -88,7 +88,14 @@ class CsrfTokenView(APIView):
         return Response({"csrfToken": token}, status=status.HTTP_200_OK)
 
 
-class LoginView(APIView):
+class AuthAPIView(APIView):
+    """Base pour les endpoints auth retournant 401 sur AuthenticationFailed sans header Bearer."""
+
+    def get_authenticate_header(self, request: Request) -> str:
+        return 'Cookie realm="api"'
+
+
+class LoginView(AuthAPIView):
     permission_classes = [AllowAny]
     authentication_classes = []
     throttle_classes = [LoginRateThrottle]
@@ -144,7 +151,7 @@ class MfaSetupView(APIView):
         )
 
 
-class MfaSetupConfirmView(APIView):
+class MfaSetupConfirmView(AuthAPIView):
     """Étape 2 de l'enrôlement TOTP : valide le premier code et ouvre la session."""
 
     permission_classes = [AllowAny]
@@ -166,7 +173,7 @@ class MfaSetupConfirmView(APIView):
         return response
 
 
-class MfaVerifyView(APIView):
+class MfaVerifyView(AuthAPIView):
     """Vérification du code TOTP lors des connexions suivantes (OM/Admin)."""
 
     permission_classes = [AllowAny]
@@ -188,7 +195,7 @@ class MfaVerifyView(APIView):
         return response
 
 
-class RefreshTokenView(APIView):
+class RefreshTokenView(AuthAPIView):
     """Renouvelle et fait tourner le refresh token stocké en cookie HttpOnly."""
 
     permission_classes = [AllowAny]

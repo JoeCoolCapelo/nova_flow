@@ -55,6 +55,9 @@ class RequestStatusHistory(models.Model):
         db_table = "request_status_history"
         ordering = ["created_at"]
 
+    def __str__(self) -> str:
+        return f"{self.request_id}: {self.from_status} -> {self.to_status}"
+
 
 class AssignmentStatus(models.TextChoices):
     PENDING = "PENDING", "En attente de retour"
@@ -91,3 +94,6 @@ class RequestAssignment(models.Model):
     class Meta:
         db_table = "request_assignments"
         ordering = ["-transmitted_at"]
+
+    def __str__(self) -> str:
+        return f"{self.request_id} -> {self.service_team_id}"
